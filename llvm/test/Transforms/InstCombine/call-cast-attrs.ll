@@ -41,3 +41,20 @@ define void @g(ptr %y) {
 ; CHECK32:  call void (i32, ...) @d(i32 noundef %2)
 ; CHECK64:  call void @d(ptr noundef captures(none) %y)
 ; CHECK:    call void @naked_func(i32 1)
+
+; The i8 vararg is promoted to i32, so the i8 range no longer applies. Other
+; attributes are preserved.
+define void @vararg_promotion_range() {
+  call void (i32, i8) @d(i32 0, i8 noundef range(i8 -10, 10) -1)
+  ret void
+}
+; CHECK-LABEL: define void @vararg_promotion_range()
+; CHECK:    call void (i32, ...) @d(i32 0, i32 noundef 255)
+
+; No promotion is needed for i32, so the range is preserved.
+define void @vararg_no_promotion_range(i32 %x) {
+  call void (i32, i32) @d(i32 0, i32 range(i32 -10, 10) %x)
+  ret void
+}
+; CHECK-LABEL: define void @vararg_no_promotion_range(
+; CHECK:    call void (i32, ...) @d(i32 0, i32 range(i32 -10, 10) %x)

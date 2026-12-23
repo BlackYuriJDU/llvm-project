@@ -5752,8 +5752,12 @@ bool InstCombinerImpl::transformConstExprCastCall(CallBase &Call) {
         }
         Args.push_back(NewArg);
 
-        // Add any parameter attributes.
-        ArgAttrs.push_back(CallerPAL.getParamAttrs(i));
+        // Add any parameter attributes except the ones incompatible with the
+        // promoted type.
+        AttributeSet ParamAttrs = CallerPAL.getParamAttrs(i);
+        ArgAttrs.push_back(ParamAttrs.removeAttributes(
+            Ctx, AttributeFuncs::typeIncompatible(
+                     PTy, ParamAttrs, AttributeFuncs::ASK_SAFE_TO_DROP)));
       }
     }
   }
